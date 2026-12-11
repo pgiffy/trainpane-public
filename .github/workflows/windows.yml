@@ -1,0 +1,84 @@
+# Builds the Windows app and runs its self-test on changes to it or to the core, on every
+# push to main as well as on pull requests, so a broken Windows build shows up within
+# minutes of the commit rather than when a release is tagged (as v0.3.7's did).
+
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/windows/**"
+      - "apps/macos/Pro/landscape-bridge.js"
+      - "core/**"
+      - "Cargo.*"
+      - ".cargo/**"
+      - ".github/workflows/windows.yml"
+  pull_request:
+    paths:
+      - "apps/windows/**"
+      - "apps/macos/Pro/landscape-bridge.js"
+      - "core/**"
+      - "Cargo.*"
+      - ".cargo/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install the C# bindings generator
+        run: |
+          cargo install uniffi-bindgen-cs --locked \
+            --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag v0.11.0+v0.31.0
+
+      - name: Build the app
+        run: dotnet publish apps/windows -c Release -r win-x64 -p:Version=0.0.1 -o "$RUNNER_TEMP/out"
+
+      - name: Check the app
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:RUNNER_TEMP\out\TrainPane.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            Get-Content "$env:TEMP\trainpane-self-test.txt" -ErrorAction SilentlyContinue
+            # A crash before the self-test could report shows up in the event log instead.
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = ".NET Runtime", "Application Error" } -MaxEvents 4 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+            throw "Self-test failed with exit code $($p.ExitCode)"
+          }
+          Get-Item "$env:RUNNER_TEMP\out\TrainPane.exe" | Format-List Name, Length
+          $mb = [math]::Round((Get-ChildItem "$env:RUNNER_TEMP\out" -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+          Write-Output "Published folder: $mb MB"
+          Get-ChildItem "$env:RUNNER_TEMP\out" | Format-Table Name, Length
+
+      - name: Check the app needs nothing installed
+        shell: pwsh
+        run: |
+          # Self-contained: no .NET runtime to find. And the core must not import the Visual C++
+          # runtime, which a clean Windows doesn't have (.cargo/config.toml links it statically).
+          if (Test-Path "$env:RUNNER_TEMP\out\TrainPane.runtimeconfig.json") { throw "Published framework-dependent" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\out\coreclr.dll") -and (Get-Item "$env:RUNNER_TEMP\out\TrainPane.exe").Length -lt 40MB) { throw "TrainPane.exe doesn't carry the .NET runtime" }
+          $dumpbin = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          $imports = & $dumpbin /nologo /dependents "$env:RUNNER_TEMP\out\trainpane_core.dll"
+          $imports
+          if ($imports -match "VCRUNTIME|MSVCP") { throw "trainpane_core.dll needs the Visual C++ Redistributable" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Trainpane-Windows
+          # TrainPane.exe and the native libraries beside it; run TrainPane.exe from the folder.
+          path: ${{ runner.temp }}/out/
+          retention-days: 3

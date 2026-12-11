@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- The web account page: the same TrainPane account as the app, through Authgear's
+     browser client (authorization code + PKCE, in account.js). The trial and subscription
+     (through Stripe's own pages), Strava connection, upload history and account deletion,
+     all through the API. The apps link here for billing rather than building it in. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your account · TrainPane</title>
+    <meta name="description" content="Manage your TrainPane account: subscription, Strava connection, uploads and deletion.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#08041a">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="wrap site-header">
+        <a class="brand" href="/">
+            <img src="/icon.png" alt="" width="36" height="36">
+            <span class="wordmark">TRAINPANE</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+            <a href="/#features">Features</a>
+            <a href="/hardware/">Hardware</a>
+            <a href="/start/">Guide</a>
+            <a href="/workouts/">Workouts</a>
+            <a href="/changes/">What&rsquo;s new</a>
+            <a href="/#download">Download</a>
+            <a class="nav-account" href="/account/" aria-current="page">Account</a>
+        </nav>
+    </header>
+
+    <main class="wrap">
+        <article class="doc">
+            <p class="eyebrow">Account</p>
+            <h1>Your TrainPane account</h1>
+            <p class="form-status" id="notice" role="status" aria-live="polite"></p>
+
+            <section id="signed-out" hidden>
+                <p>Sign in with the same email or Google account you use in the TrainPane app.</p>
+                <p><button class="button" id="sign-in" type="button">⎆ Sign in</button></p>
+            </section>
+
+            <section id="signed-in" hidden>
+                <div class="account-card">
+                    <div>
+                        <p class="meta">Signed in as</p>
+                        <p class="account-value" id="email">—</p>
+                    </div>
+                    <div class="account-actions">
+                        <a class="button secondary" id="login-settings" href="#" rel="noopener">⚙ Login settings</a>
+                        <button class="button secondary" id="sign-out" type="button">⎋ Sign out</button>
+                    </div>
+                </div>
+
+                <section id="billing" hidden>
+                    <h2>Subscription</h2>
+                    <div class="account-card">
+                        <div>
+                            <p class="meta">Plan</p>
+                            <p class="account-value" id="billing-status">—</p>
+                        </div>
+                        <div class="account-actions">
+                            <button class="button" id="billing-subscribe" type="button" hidden>♥ Support · $1.99/month</button>
+                            <button class="button secondary" id="billing-manage" type="button" hidden>⚙ Manage billing</button>
+                        </div>
+                    </div>
+                    <p class="small">TrainPane is free to use; a $1.99 monthly subscription is optional and keeps it going. Payment is by Stripe, sold through Link; TrainPane never sees your card. Change your card, see invoices or cancel under Manage billing.</p>
+                </section>
+
+                <h2>Strava</h2>
+                <div class="account-card">
+                    <div>
+                        <p class="meta">Connection</p>
+                        <p class="account-value" id="strava-status">—</p>
+                    </div>
+                    <div class="account-actions">
+                        <!-- Strava's own Connect with Strava button, unmodified (brand guidelines), 48 px tall. -->
+                        <button class="strava-connect" id="strava-connect" type="button" hidden><img src="/strava/connect-with-strava.svg" alt="Connect with Strava" width="237" height="48"></button>
+                        <button class="button" id="strava-waitlist" type="button" hidden>⧗ Join the waitlist</button>
+                        <button class="button secondary" id="strava-disconnect" type="button" hidden>✕ Disconnect</button>
+                    </div>
+                </div>
+                <p class="small">TrainPane only uploads the workouts you push from the app. Disconnecting revokes its access at Strava straight away. Compatible with Strava.</p>
+
+                <h2>Webhook</h2>
+                <p class="small">Optional. TrainPane POSTs each workout you push, as JSON with a TCX file, to your own HTTPS address, with HTTP Basic auth if you give a username and password. Use it for your own site, a home server or an automation service. It works with or without Strava.</p>
+                <form id="webhook-form" class="webhook-form" novalidate>
+                    <label>URL
+                        <input type="url" name="url" placeholder="https://example.com/trainpane" autocomplete="off" maxlength="2048" required>
+                    </label>
+                    <label>Username <span class="optional">(optional)</span>
+                        <input type="text" name="username" autocomplete="off" maxlength="200">
+                    </label>
+                    <label>Password <span class="optional">(optional)</span>
+                        <input type="password" name="password" autocomplete="new-password" maxlength="500">
+                    </label>
+                    <div class="account-actions">
+                        <button class="button" type="submit">✓ Save</button>
+                        <button class="button secondary" id="webhook-test" type="button" hidden>⇪ Send test</button>
+                        <button class="button secondary" id="webhook-remove" type="button" hidden>✕ Remove</button>
+                    </div>
+                </form>
+
+                <h2>Uploads</h2>
+                <p class="small" id="uploads-empty" hidden>No workouts yet. Push one from the app when a workout ends.</p>
+                <table id="uploads" hidden>
+                    <thead><tr><th>Workout</th><th>Date</th><th>Status</th><th></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+
+                <h2>Delete account</h2>
+                <p>Deletes your TrainPane account and every workout and crash report it holds, cancels your subscription straight away, and revokes TrainPane's access at Strava. Activities already on Strava stay there. Your login itself is removed under Login settings.</p>
+                <p><button class="button danger" id="delete-account" type="button">✕ Delete account</button></p>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <span>© 2026 TrainPane LLC · Compatible with Strava</span>
+            <nav aria-label="Footer">
+                <a href="/">Home</a>
+                <a href="/start/">Setup guide</a>
+                <a href="/workouts/">Workout plans</a>
+                <a href="/hardware/">Hardware</a>
+                <a href="/changes/">What's new</a>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Terms</a>
+                <a href="/account/" aria-current="page">Account</a>
+                <a href="mailto:support@trainpane.com">support@trainpane.com</a>
+            </nav>
+        </div>
+    </footer>
+
+    <script src="/account/account.js" defer></script>
+</body>
+</html>

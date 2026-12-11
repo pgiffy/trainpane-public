@@ -1,0 +1,15 @@
+{
+  "version": "0.4.31",
+  "build": 51,
+  "date": "2026-11-30T03:07:32Z",
+  "url": "https://trainpane.com/downloads/Trainpane.dmg",
+  "sha256": "3f1d7973707ec3cf6dff14b47906dff51204785bb76e89cd656e1bb8f56f8fda",
+  "size": 5342282,
+  "minimumMacOS": "13.0",
+  "windows": {
+    "url": "https://trainpane.com/downloads/Trainpane-Windows-Setup.exe",
+    "sha256": "bc78117cee77c6a851a2490c42ed02a2acfec3520398b26ad38c38a9683e0a02",
+    "size": 98788320,
+    "minimumWindows": "10 (1809)"
+  }
+}

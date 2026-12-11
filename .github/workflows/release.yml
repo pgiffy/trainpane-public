@@ -1,0 +1,372 @@
+# Builds the macOS and Windows apps for testers when a version tag is pushed:
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# The universal macOS app (Apple Silicon and Intel, macOS 13+) goes into a disk image,
+# Trainpane.dmg. The Windows app (x64, Windows 10 1809+) is packed by Velopack into an
+# installer, Trainpane-Windows-Setup.exe, with the update feed the installed app checks
+# (windows/: releases.win.json and the release's package). Those go to the
+# trainpane-downloads bucket on Cloudflare R2 (secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+# R2_SECRET_ACCESS_KEY), which render.yaml redirects https://trainpane.com/downloads/ to.
+# web/downloads/latest.json and the What's new page are committed to main, so Render
+# publishes them. Both downloads are also attached to a GitHub Release for the tag, as the
+# record of what shipped; testers download from the site, not from the release.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test the core
+        run: make test
+
+      - name: Stamp the version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" apps/macos/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" apps/macos/Info.plist
+
+      - name: Import the signing certificate
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          # A throwaway keychain holding the Developer ID Application certificate and Apple's
+          # Developer ID G2 intermediate, which codesign needs to build the chain.
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          curl -fsSL -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          # Lets codesign use the key without a prompt.
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+      - name: Build the universal app
+        run: |
+          make release SIGN_IDENTITY="Developer ID Application: TrainPane LLC (${{ secrets.APPLE_TEAM_ID }})"
+
+      - name: Check the app
+        run: |
+          BIN=TrainPane.app/Contents/MacOS/TrainPane
+          ARCHS="$(lipo -archs "$BIN")"; echo "$ARCHS"
+          [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]]
+          # Every slice must open on macOS 13, the minimum the site promises.
+          test "$(otool -l "$BIN" | awk '/minos/ {print $2}' | sort -u)" = "13.0"
+          codesign --verify --deep --strict TrainPane.app
+          # Signed with Developer ID under the hardened runtime, or notarization refuses it.
+          codesign -dvv TrainPane.app 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
+          grep -q "^Authority=Developer ID Application: TrainPane LLC" "$RUNNER_TEMP/codesign.txt"
+          grep -q "flags=.*runtime" "$RUNNER_TEMP/codesign.txt"
+
+      - name: Make the disk image
+        run: |
+          # The app beside a link to Applications, so installing is one drag.
+          STAGE="$RUNNER_TEMP/dmg"
+          mkdir -p "$STAGE"
+          ditto TrainPane.app "$STAGE/TrainPane.app"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname TrainPane -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$RUNNER_TEMP/Trainpane.dmg"
+          hdiutil verify "$RUNNER_TEMP/Trainpane.dmg"
+          codesign --sign "Developer ID Application: TrainPane LLC (${{ secrets.APPLE_TEAM_ID }})" --timestamp "$RUNNER_TEMP/Trainpane.dmg"
+
+      - name: Notarize the disk image
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          # Apple checks the disk image and the app inside it; stapling attaches the ticket so
+          # Gatekeeper accepts the download offline too.
+          DMG="$RUNNER_TEMP/Trainpane.dmg"
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          echo "$ASC_KEY_P8" | base64 --decode > "$KEY"
+          AUTH=(--key "$KEY" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+          xcrun notarytool submit "$DMG" "${AUTH[@]}" --wait --timeout 2h --output-format json | tee "$RUNNER_TEMP/notary.json"
+          ID="$(plutil -extract id raw "$RUNNER_TEMP/notary.json")"
+          # No status means the wait timed out with Apple still working on it.
+          STATUS="$(plutil -extract status raw "$RUNNER_TEMP/notary.json" 2>/dev/null || echo "not finished")"
+          if [ "$STATUS" != "Accepted" ]; then
+            echo "Notarization $ID: $STATUS"
+            xcrun notarytool log "$ID" "${AUTH[@]}" || true
+            exit 1
+          fi
+          rm "$KEY"
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+
+      - name: Check Gatekeeper accepts the download
+        run: |
+          DMG="$RUNNER_TEMP/Trainpane.dmg"
+          spctl --assess --type open --context context:primary-signature -vv "$DMG"
+          MOUNT="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" "$DMG"
+          spctl --assess --type execute -vv "$MOUNT/TrainPane.app"
+          hdiutil detach "$MOUNT"
+
+      - name: Remove the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: ${{ runner.temp }}/Trainpane.dmg
+          if-no-files-found: error
+          # Only the publish job below needs it, and it copies it to the site and the release.
+          retention-days: 1
+
+  windows:
+    runs-on: windows-latest
+    # The Azure app registration trainpane-github-signing trusts tokens from this environment
+    # only (federated credential repo:pgiffy/trainpane:environment:release), so no secret
+    # key is stored: GitHub's OIDC token signs in to Azure.
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # 10 builds the app; the vpk tool runs on 8.
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Install the C# bindings generator
+        run: |
+          # Pinned to the UniFFI version in core/Cargo.toml.
+          cargo install uniffi-bindgen-cs --locked \
+            --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag v0.11.0+v0.31.0
+
+      - name: Test the core
+        run: cargo test -p trainpane
+
+      - name: Build the app
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # Builds the core in release, generates the bindings and publishes TrainPane.exe with
+          # the .NET runtime inside (self-contained) and the native libraries beside it.
+          dotnet publish apps/windows -c Release -r win-x64 -p:Version="$VERSION" -o "$RUNNER_TEMP/out"
+
+      - name: Check the app
+        shell: pwsh
+        run: |
+          # Loads the bundled core and the embedded resources, then exits.
+          $p = Start-Process "$env:RUNNER_TEMP\out\TrainPane.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            Get-Content "$env:TEMP\trainpane-self-test.txt" -ErrorAction SilentlyContinue
+            # A crash before the self-test could report shows up in the event log instead.
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = ".NET Runtime", "Application Error" } -MaxEvents 4 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+            throw "Self-test failed with exit code $($p.ExitCode)"
+          }
+          $version = (Get-Item "$env:RUNNER_TEMP\out\TrainPane.exe").VersionInfo.ProductVersion
+          Write-Output "TrainPane.exe $version"
+          if ($version -ne "$env:GITHUB_REF_NAME".TrimStart("v")) { throw "Version is $version, expected $env:GITHUB_REF_NAME" }
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Set up Artifact Signing
+        shell: pwsh
+        run: |
+          # Azure Artifact Signing (formerly Trusted Signing): account trainpane, Public Trust
+          # profile trainpane-public (CN=TrainPane LLC). signtool hands the digest to Azure
+          # through Microsoft's dlib, which signs in with the Azure CLI session above.
+          $dir = "$env:RUNNER_TEMP\signing"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Trusted.Signing.Client/1.0.95 -OutFile "$dir\client.zip"
+          Expand-Archive "$dir\client.zip" "$dir\client"
+          @{ Endpoint = "https://eus.codesigning.azure.net/"; CodeSigningAccountName = "trainpane"; CertificateProfileName = "trainpane-public"; ExcludeCredentials = @("ManagedIdentityCredential", "EnvironmentCredential", "WorkloadIdentityCredential", "SharedTokenCacheCredential", "VisualStudioCredential", "VisualStudioCodeCredential", "AzurePowerShellCredential", "AzureDeveloperCliCredential", "InteractiveBrowserCredential") } |
+            ConvertTo-Json | Set-Content "$dir\metadata.json"
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          "SIGNTOOL=$($signtool.FullName)" >> $env:GITHUB_ENV
+          "SIGN_DIR=$dir" >> $env:GITHUB_ENV
+
+      - name: Pack the installer
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # The same version as the Velopack package in Trainpane.Windows.csproj.
+          dotnet tool install -g vpk --version 1.2.161
+          # The released package from the feed, so pack makes a delta from it: installed apps on
+          # that version download just the difference. Without it (the first release, or the
+          # feed unreachable) the release still ships, with only the full package.
+          vpk download http --url https://pub-a88fac1cd0054f408fd050a1c9cdf655.r2.dev/windows \
+            --outputDir "$RUNNER_TEMP/releases" \
+            || echo "::warning::No previous release downloaded; shipping without a delta"
+          # The pack ID names the install folder (%LOCALAPPDATA%\TrainPaneApp), kept apart from
+          # the app's own %LOCALAPPDATA%\TrainPane logs so uninstalling leaves those. The app
+          # carries its own .NET runtime, so Setup only installs WebView2 (the web panels), and
+          # only on the rare PC without it; that install needs no administrator rights.
+          vpk pack --packId TrainPaneApp --packVersion "$VERSION" --packDir "$RUNNER_TEMP/out" \
+            --mainExe TrainPane.exe --packTitle TrainPane --packAuthors TrainPane \
+            --icon apps/windows/Assets/Trainpane.ico --framework webview2 \
+            --shortcuts StartMenuRoot,Desktop --noPortable --outputDir "$RUNNER_TEMP/releases" \
+            --signTemplate "\"$SIGNTOOL\" sign /v /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib \"$SIGN_DIR\\client\\bin\\x64\\Azure.CodeSigning.Dlib.dll\" /dmdf \"$SIGN_DIR\\metadata.json\" {{file}}"
+          TMP="$(cygpath -u "$RUNNER_TEMP")"
+          ls -la "$TMP/releases"
+          mkdir -p "$TMP/windows/windows"
+          mv "$TMP/releases/TrainPaneApp-win-Setup.exe" "$TMP/windows/Trainpane-Windows-Setup.exe"
+          # The feed and every package it lists: the previous full one, this one and the delta.
+          cp "$TMP/releases/releases.win.json" "$TMP/releases/"*.nupkg "$TMP/windows/windows/"
+
+      - name: Check the signatures
+        shell: pwsh
+        run: |
+          # The installer, and every .exe in the package (the app, its stub and Squirrel.exe,
+          # the updater), all signed by the LLC, so SmartScreen sees one publisher. Every .dll
+          # signed too, by the LLC or (the .NET runtime's) Microsoft, so Smart App Control
+          # doesn't block one at launch.
+          $pkg = Get-Item "$env:RUNNER_TEMP\windows\windows\TrainPaneApp-$($env:GITHUB_REF_NAME.TrimStart('v'))-full.nupkg"
+          Expand-Archive $pkg.FullName "$env:RUNNER_TEMP\pkgcheck" -Force
+          $files = @("$env:RUNNER_TEMP\windows\Trainpane-Windows-Setup.exe") + (Get-ChildItem "$env:RUNNER_TEMP\pkgcheck" -Recurse -Include *.exe | ForEach-Object FullName)
+          foreach ($f in $files) {
+            $s = Get-AuthenticodeSignature $f
+            Write-Output "$(Split-Path $f -Leaf): $($s.Status) $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne "Valid" -or $s.SignerCertificate.Subject -notlike "CN=TrainPane LLC*") { throw "$f is not signed by TrainPane LLC" }
+          }
+          foreach ($f in Get-ChildItem "$env:RUNNER_TEMP\pkgcheck" -Recurse -Include *.dll) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            Write-Output "$($f.Name): $($s.Status) $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne "Valid" -or $s.SignerCertificate.Subject -notmatch "^CN=TrainPane LLC,|, O=Microsoft Corporation,") { throw "$($f.FullName) is not signed" }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: ${{ runner.temp }}/windows
+          if-no-files-found: error
+          # Only the publish job below needs it, and it copies it to the site and the release.
+          retention-days: 1
+
+  publish:
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          # Every tag and commit, for the What's new page.
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/artifacts
+
+      - name: Upload the downloads to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # R2 doesn't take the checksum headers newer AWS CLIs send by default.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          # The downloads live in the trainpane-downloads bucket, not the repo (the
+          # self-contained Windows app is over GitHub's 100 MB file limit, and every release
+          # would grow the repo). render.yaml redirects trainpane.com/downloads/Trainpane.dmg,
+          # /downloads/Trainpane-Windows-Setup.exe and /downloads/windows/* to the bucket.
+          A="$RUNNER_TEMP/artifacts"
+          B=s3://trainpane-downloads
+          s3() { aws s3 "$@" --endpoint-url "$R2_ENDPOINT" --only-show-errors; }
+          # The fixed names are replaced each release, so nothing may cache them.
+          s3 cp "$A/macos/Trainpane.dmg" "$B/Trainpane.dmg" \
+            --content-type application/x-apple-diskimage --cache-control no-cache
+          s3 cp "$A/windows/Trainpane-Windows-Setup.exe" "$B/Trainpane-Windows-Setup.exe" \
+            --content-type application/vnd.microsoft.portable-executable --cache-control no-cache
+          # The Windows update feed: this release's package before the feed that lists it, so
+          # an installed app never sees a feed whose package isn't there yet. Then the older
+          # packages go; the feed lists just this one, so apps update straight to it.
+          s3 cp "$A/windows/windows/" "$B/windows/" --recursive --exclude releases.win.json
+          s3 cp "$A/windows/windows/releases.win.json" "$B/windows/releases.win.json" \
+            --content-type application/json --cache-control no-cache
+          s3 sync "$A/windows/windows/" "$B/windows/" --delete --exclude releases.win.json
+
+      - name: Publish to trainpane.com
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          MAC="$RUNNER_TEMP/artifacts/macos/Trainpane.dmg"
+          WIN="$RUNNER_TEMP/artifacts/windows/Trainpane-Windows-Setup.exe"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p web/downloads
+          # Up to 0.4.29 the downloads were committed here. Render serves a file in the repo
+          # ahead of a redirect, so they go once they're in R2 and the redirects take over.
+          git rm -rq --ignore-unmatch web/downloads/Trainpane.dmg \
+            web/downloads/Trainpane-Windows-Setup.exe web/downloads/windows
+          # The top-level fields are the macOS download, as before, so older readers keep working.
+          cat > web/downloads/latest.json <<EOF
+          {
+            "version": "$VERSION",
+            "build": $GITHUB_RUN_NUMBER,
+            "date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "url": "https://trainpane.com/downloads/Trainpane.dmg",
+            "sha256": "$(sha256sum "$MAC" | cut -d' ' -f1)",
+            "size": $(stat -c%s "$MAC"),
+            "minimumMacOS": "13.0",
+            "windows": {
+              "url": "https://trainpane.com/downloads/Trainpane-Windows-Setup.exe",
+              "sha256": "$(sha256sum "$WIN" | cut -d' ' -f1)",
+              "size": $(stat -c%s "$WIN"),
+              "minimumWindows": "10 (1809)"
+            }
+          }
+          EOF
+          # What's new, from the tags, with this one counted as released.
+          mkdir -p web/changes
+          python3 scripts/changelog.py --publishing "$GITHUB_REF_NAME" > web/changes/index.html
+          git add web/downloads web/changes
+          git commit -m "Publish TrainPane $VERSION for download"
+          git push origin main
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "$RUNNER_TEMP/artifacts/macos/Trainpane.dmg#TrainPane for macOS" \
+            "$RUNNER_TEMP/artifacts/windows/Trainpane-Windows-Setup.exe#TrainPane for Windows" \
+            --repo "$GITHUB_REPOSITORY" --title "TrainPane ${GITHUB_REF_NAME#v}" --generate-notes \
+            --notes "Download for testers: https://trainpane.com/downloads/"

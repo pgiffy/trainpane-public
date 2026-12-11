@@ -1,0 +1,19 @@
+[package]
+name = "trainpane"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+# staticlib links into the macOS (and later iOS) app, cdylib is what a Windows app loads
+# and what uniffi-bindgen reads the interface from, rlib serves the unit tests.
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+# Pinned to the minor version uniffi-bindgen-cs targets (v0.11.0+v0.31.0), so the C#
+# bindings for a Windows app come from the same interface as the Swift ones.
+uniffi = "0.31"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+quick-xml = "0.37"

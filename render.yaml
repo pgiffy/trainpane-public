@@ -1,0 +1,79 @@
+# Render Blueprint for the TrainPane API. The upload worker runs in the same process,
+# so the service has to stay up: a free instance sleeps when idle, which would stall
+# uploads and Strava's webhook. See backend/README.md ("Deploying").
+services:
+  - type: web
+    name: trainpane-api
+    runtime: node
+    region: oregon
+    plan: starter
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: AUTHGEAR_ENDPOINT
+        value: https://trainpane.authgear.cloud
+      - key: APP_STRAVA_REDIRECT
+        value: trainpane://strava
+      - key: STRAVA_WEBHOOK_VERIFY_TOKEN
+        generateValue: true
+      # Asked for when the Blueprint is first applied; kept in Render, never in the repo.
+      - key: MONGODB_URI
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: STRAVA_CLIENT_ID
+        sync: false
+      - key: STRAVA_CLIENT_SECRET
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+
+  # The landing page, privacy policy and terms (web/): plain files, no build step.
+  - type: web
+    name: trainpane-web
+    runtime: static
+    rootDir: web
+    buildCommand: ""
+    staticPublishPath: .
+    autoDeploy: true
+    domains:
+      - trainpane.com
+      - www.trainpane.com
+    routes:
+      # The downloads and the Windows update feed are in the trainpane-downloads R2 bucket
+      # (release.yml uploads them); latest.json stays in the repo. Render serves a file in
+      # the repo ahead of a rule, so these only apply once a release has removed them.
+      - type: redirect
+        source: /downloads/Trainpane.dmg
+        destination: https://pub-a88fac1cd0054f408fd050a1c9cdf655.r2.dev/Trainpane.dmg
+      - type: redirect
+        source: /downloads/Trainpane-Windows-Setup.exe
+        destination: https://pub-a88fac1cd0054f408fd050a1c9cdf655.r2.dev/Trainpane-Windows-Setup.exe
+      - type: redirect
+        source: /downloads/windows/*
+        destination: https://pub-a88fac1cd0054f408fd050a1c9cdf655.r2.dev/windows/*
+      # The Mac download was a zip until 0.3.1; links to it get the disk image.
+      - type: redirect
+        source: /downloads/Trainpane.zip
+        destination: /downloads/Trainpane.dmg
+      # The Windows download was a zip until 0.3.5; links to it get the installer.
+      - type: redirect
+        source: /downloads/Trainpane-Windows.zip
+        destination: /downloads/Trainpane-Windows-Setup.exe
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://api.trainpane.com https://trainpane.authgear.cloud http://localhost:4000 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"

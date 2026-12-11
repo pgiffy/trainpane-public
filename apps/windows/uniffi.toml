@@ -1,0 +1,5 @@
+# C# binding settings for uniffi-bindgen-cs.
+[bindings.csharp]
+# The native core ships as trainpane_core.dll: plain trainpane.dll would collide with the
+# app's own Trainpane.dll, since Windows file names ignore case.
+cdylib_name = "trainpane_core"

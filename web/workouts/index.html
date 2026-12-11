@@ -1,0 +1,152 @@
+<!doctype html>
+<!-- The workout plan guide: how to write a plan file by hand. Keep it in step with the
+     format and validation in core/src/plan.rs; the examples are examples/workouts/. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Writing workout plans · TrainPane</title>
+    <meta name="description" content="How to write a TrainPane workout plan: steps, ramps, repeats, ERG, and where the files go.">
+    <meta name="theme-color" content="#08041a">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/analytics.js"></script>
+</head>
+<body>
+    <header class="wrap site-header">
+        <a class="brand" href="/">
+            <img src="/icon.png" alt="" width="36" height="36">
+            <span class="wordmark">TRAINPANE</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+            <a href="/#features">Features</a>
+            <a href="/hardware/">Hardware</a>
+            <a href="/start/">Guide</a>
+            <a href="/workouts/" aria-current="page">Workouts</a>
+            <a href="/changes/">What&rsquo;s new</a>
+            <a href="/#download">Download</a>
+            <a class="nav-account" href="/account/">Account</a>
+        </nav>
+    </header>
+
+    <main class="wrap">
+        <article class="doc">
+            <p class="eyebrow">Guide</p>
+            <h1>Writing workout plans</h1>
+            <p class="meta">Updated 17 October 2026</p>
+
+            <p>A plan is a list of steps, each with a length and a target: watts for a ride, pace for a run. The easiest way to make one is the <strong>Workout Creator</strong> (Workout ▾ → Create…), which writes the file for you and shows the profile as you type. This guide is for writing or editing the file by hand, or making plans with another tool.</p>
+
+            <h2>Where plans live</h2>
+            <p>Every <code>.json</code> file in the plans folder is listed under <strong>Workout ▾</strong>, by file name:</p>
+            <ul>
+                <li>Mac: <code>~/.config/trainpane/workouts</code></li>
+                <li>Windows: <code>%APPDATA%\Trainpane\workouts</code> (Help ▾ → Plans folder opens it)</li>
+            </ul>
+            <p><strong>Workout ▾ → Open…</strong> starts a plan from anywhere else. Clicking a plan starts the workout straight away; the plan's sport picks a run or a ride.</p>
+
+            <h2>A ride</h2>
+<pre><code>{
+  "version": 1,
+  "name": "Sweet spot 3x12",
+  "sport": "bike",
+  "steps": [
+    { "name": "Warmup", "seconds": 600, "watts": 140, "toWatts": 200 },
+    { "repeat": 3, "steps": [
+      { "name": "SS", "seconds": 720, "watts": 245 },
+      { "name": "Recover", "seconds": 300, "watts": 130, "erg": false }
+    ]},
+    { "name": "Cooldown", "seconds": 300, "watts": 120 }
+  ]
+}</code></pre>
+            <p>Ten minutes ramping from 140 to 200 W, three rounds of 12 minutes at 245 W with 5 minutes of free riding between, then a cooldown.</p>
+
+            <h2>A run</h2>
+<pre><code>{
+  "version": 1,
+  "name": "Progression run",
+  "sport": "run",
+  "steps": [
+    { "name": "Easy", "seconds": 900, "pace": "9:30" },
+    { "name": "Build", "seconds": 900, "pace": "9:00", "toPace": "7:45" },
+    { "name": "Float", "seconds": 300, "pace": "10:00" }
+  ]
+}</code></pre>
+            <p>Paces are minutes per mile. TrainPane shows the target; it never changes the treadmill's speed, so set the belt yourself.</p>
+
+            <h2>A run by distance</h2>
+<pre><code>{
+  "version": 1,
+  "name": "Quarter repeats",
+  "sport": "run",
+  "steps": [
+    { "name": "Warmup", "miles": 1, "pace": "10:00" },
+    { "repeat": 6, "steps": [
+      { "name": "Quarter", "miles": 0.25, "pace": "6:45" },
+      { "name": "Jog", "seconds": 90, "pace": "11:00" }
+    ]},
+    { "name": "Cooldown", "seconds": 600, "pace": "10:30" }
+  ]
+}</code></pre>
+            <p>A run step can last a distance instead of a time, and one plan can mix both. A step in miles ends when you've covered that far since it began, however long it takes; the Plan pane counts down the miles left. For track reps, use <code>"meters"</code> instead, like <code>{ "name": "400", "meters": 400, "pace": "5:47" }</code>, and the pane counts down in metres.</p>
+
+            <h2>The fields</h2>
+            <table>
+                <thead><tr><th>Field</th><th>Where</th><th>What it does</th></tr></thead>
+                <tbody>
+                    <tr><td><code>version</code></td><td>Plan</td><td>Always <code>1</code>. Optional</td></tr>
+                    <tr><td><code>name</code></td><td>Plan</td><td>Shown in the Plan pane. Optional: the file name is used without it</td></tr>
+                    <tr><td><code>sport</code></td><td>Plan</td><td><code>"bike"</code> or <code>"run"</code>. Required</td></tr>
+                    <tr><td><code>erg</code></td><td>Plan or step</td><td>Ride plans hold the trainer at each step's watts (ERG) unless this is <code>false</code>. On the plan it turns ERG off for every step; on a step, for that step only, which is free riding</td></tr>
+                    <tr><td><code>steps</code></td><td>Plan</td><td>The steps, in order. At least one</td></tr>
+                    <tr><td><code>name</code></td><td>Step</td><td>Optional. Without it the pane shows "STEP 3/8"</td></tr>
+                    <tr><td><code>seconds</code></td><td>Step</td><td>How long the step lasts, in seconds of working time (see below). Above 0</td></tr>
+                    <tr><td><code>miles</code></td><td>Run step</td><td>In place of <code>seconds</code>: how far the step lasts, in miles. Decimals are fine (<code>0.25</code>). Above 0, at most 100</td></tr>
+                    <tr><td><code>meters</code></td><td>Run step</td><td>Like <code>miles</code>, in metres: <code>400</code> for a track rep. Above 0, at most 160934 (100 miles)</td></tr>
+                    <tr><td><code>watts</code></td><td>Ride step</td><td>The target power, 0 to 2000</td></tr>
+                    <tr><td><code>toWatts</code></td><td>Ride step</td><td>Makes the step a ramp, from <code>watts</code> at the start to <code>toWatts</code> at the end</td></tr>
+                    <tr><td><code>pace</code></td><td>Run step</td><td>The target pace per mile, as <code>"m:ss"</code>, between 3:00 and 30:00</td></tr>
+                    <tr><td><code>toPace</code></td><td>Run step</td><td>Makes the step a ramp, from <code>pace</code> to <code>toPace</code>. It changes evenly in speed, so the belt speeds up steadily</td></tr>
+                    <tr><td><code>repeat</code> + <code>steps</code></td><td>In place of a step</td><td>Repeats the steps inside that many times. Repeats can't be nested</td></tr>
+                </tbody>
+            </table>
+
+            <h2>Working time</h2>
+            <p>A plan runs on working time, not the wall clock: it only moves while you're moving (pace on a run, power on a ride), and a step in miles only moves as the treadmill's distance grows. Step off the treadmill or stop pedalling and the plan waits where it is, then carries on mid-step when you start again. ERG holds its last target while you're stopped.</p>
+
+            <h2>When a file is refused</h2>
+            <p>TrainPane checks the whole file before starting, and never starts half a plan. The Workout list shows what's wrong, for example:</p>
+            <ul>
+                <li><code>"sport" must be "bike" or "run"</code></li>
+                <li><code>Step 3: "seconds" must be greater than 0</code></li>
+                <li><code>Step 2: give "seconds" or "miles", not both</code></li>
+                <li><code>Step 2: a bike step needs "watts"</code>, or <code>a run step takes "pace", not "watts"</code></li>
+                <li><code>Step 1: 2400 W is outside 0…2000 W</code></li>
+                <li><code>Step 4: "repeat" blocks cannot nest</code></li>
+                <li><code>Not a workout file: …</code>, for JSON that doesn't parse, such as a missing comma or a trailing one</li>
+            </ul>
+            <p>Step numbers count the steps as written, before repeats are expanded.</p>
+
+            <h2>Not supported</h2>
+            <p>Ride steps by distance, targets as a percentage of FTP, cadence or heart-rate targets, and importing Zwift <code>.zwo</code> files.</p>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <span>© 2026 TrainPane LLC · Compatible with Strava</span>
+            <nav aria-label="Footer">
+                <a href="/">Home</a>
+                <a href="/start/">Setup guide</a>
+                <a href="/workouts/" aria-current="page">Workout plans</a>
+                <a href="/hardware/">Hardware</a>
+                <a href="/changes/">What's new</a>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Terms</a>
+                <a href="/account/">Account</a>
+                <a href="mailto:support@trainpane.com">support@trainpane.com</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>

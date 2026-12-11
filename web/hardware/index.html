@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- The supported hardware list (docs/hardware-and-usage-data.md, part 1). "Tested by us"
+     is the equipment on hand; "Confirmed by riders" will come from equipment reports once
+     the threshold is decided. Keep it in step with what the apps read (core/src/device.rs). -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Supported hardware · TrainPane</title>
+    <meta name="description" content="The trainers, treadmills, heart-rate straps, footpods and controllers TrainPane works with.">
+    <meta name="theme-color" content="#08041a">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/analytics.js"></script>
+</head>
+<body>
+    <header class="wrap site-header">
+        <a class="brand" href="/">
+            <img src="/icon.png" alt="" width="36" height="36">
+            <span class="wordmark">TRAINPANE</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+            <a href="/#features">Features</a>
+            <a href="/hardware/" aria-current="page">Hardware</a>
+            <a href="/start/">Guide</a>
+            <a href="/workouts/">Workouts</a>
+            <a href="/changes/">What&rsquo;s new</a>
+            <a href="/#download">Download</a>
+            <a class="nav-account" href="/account/">Account</a>
+        </nav>
+    </header>
+
+    <main class="wrap">
+        <article class="doc">
+            <p class="eyebrow">Equipment</p>
+            <h1>Supported hardware</h1>
+            <p class="meta">Updated 5 November 2026</p>
+
+            <p>TrainPane talks to equipment over Bluetooth using the standard fitness profiles, so most smart trainers, treadmills, heart-rate straps, power meters and footpods work whoever made them. This page says what we've tested ourselves, what should work, and where the limits are.</p>
+
+            <h2>Tested by us</h2>
+            <table>
+                <thead><tr><th>Device</th><th>Kind</th><th>What TrainPane uses</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Wahoo KICKR CORE</strong></td><td>Smart trainer</td><td>Power, cadence, ERG (plans and manual), virtual gearing</td></tr>
+                    <tr><td><strong>Wahoo KICKR RUN</strong></td><td>Treadmill</td><td>Speed, incline, distance and cadence. TrainPane shows the treadmill's data but never controls the belt</td></tr>
+                    <tr><td><strong>COROS heart-rate monitor</strong></td><td>Heart-rate band</td><td>Heart rate</td></tr>
+                </tbody>
+            </table>
+
+            <h2>Should work</h2>
+            <p>Any device that offers one of these Bluetooth services:</p>
+            <table>
+                <thead><tr><th>Service</th><th>Found in</th><th>What TrainPane uses</th></tr></thead>
+                <tbody>
+                    <tr><td>Fitness Machine (FTMS)</td><td>Smart trainers, spin bikes, treadmills</td><td>Power, cadence and heart rate from bikes; speed, distance and incline from treadmills, plus heart rate and power if the treadmill sends them; ERG and virtual gearing on bike trainers</td></tr>
+                    <tr><td>Cycling Power</td><td>Trainers, power pedals and cranks</td><td>Power</td></tr>
+                    <tr><td>Cycling Speed and Cadence</td><td>Cadence sensors</td><td>Cadence</td></tr>
+                    <tr><td>Heart Rate</td><td>Chest straps, armbands, watches that broadcast</td><td>Heart rate</td></tr>
+                    <tr><td>Running Speed and Cadence</td><td>Footpods</td><td>Pace, distance and cadence</td></tr>
+                </tbody>
+            </table>
+            <h2 id="treadmills">Treadmills</h2>
+            <p>On a Mac or a Windows PC, TrainPane reads any treadmill that sends Bluetooth FTMS data: your speed and pace, distance and incline, and heart rate and power if the treadmill measures them. It only reads. You start, stop and change the belt speed and incline on the treadmill itself.</p>
+            <p>You can connect a footpod as well. When the treadmill and the footpod are both connected, pace and distance come from the treadmill and the footpod adds your cadence. A footpod on its own gives pace, distance and cadence, which suits treadmills that don't send data.</p>
+
+            <p>Several devices can be connected at once, a treadmill and a strap say. If one drops during a workout, TrainPane reconnects to it and the workout carries on.</p>
+            <p><strong>Zwift Ride</strong> handlebar controls pair too, for gear shifts, but Zwift's newer firmware may refuse anything but Zwift.</p>
+
+            <h2>Confirmed by riders</h2>
+            <p>When a workout ends, TrainPane can ask whether each device worked and, if you tick "Share equipment reports", send that with the device's make, model and firmware, never your workout data (see the <a href="/privacy/">privacy policy</a>). Equipment confirmed by enough riders will be listed here.</p>
+
+            <h2>Limits</h2>
+            <ul>
+                <li>ERG and virtual gearing are for bike trainers only. Treadmills, rowers and other machines are never controlled.</li>
+                <li>Devices that only speak their maker's private protocol aren't supported. Under Devices, "All devices" lists them, but TrainPane can't read them.</li>
+                <li>Bluetooth only: ANT+ isn't supported.</li>
+            </ul>
+            <p>Something not working? Email <a href="mailto:support@trainpane.com">support@trainpane.com</a> with the device's name, or mark it ✕ after a workout with a note.</p>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <span>© 2026 TrainPane LLC · Compatible with Strava</span>
+            <nav aria-label="Footer">
+                <a href="/">Home</a>
+                <a href="/start/">Setup guide</a>
+                <a href="/workouts/">Workout plans</a>
+                <a href="/hardware/" aria-current="page">Hardware</a>
+                <a href="/changes/">What's new</a>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Terms</a>
+                <a href="/account/">Account</a>
+                <a href="mailto:support@trainpane.com">support@trainpane.com</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>

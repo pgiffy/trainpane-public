@@ -1,0 +1,10 @@
+[package]
+name = "uniffi-bindgen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Generates the Swift bindings from the built library (`make bindings`). A separate crate so
+# the bindgen CLI never becomes a dependency of the library itself.
+[dependencies]
+uniffi = { version = "0.31", features = ["cli"] }

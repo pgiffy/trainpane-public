@@ -1,0 +1,25 @@
+{
+  "name": "trainpane-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TrainPane API: accounts, per-user Strava connections, workout ingest and upload",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "jose": "^5.10.0",
+    "mongoose": "^8.24.5"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.4.3",
+    "supertest": "^7.3.1"
+  }
+}

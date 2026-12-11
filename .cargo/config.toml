@@ -1,0 +1,9 @@
+# The Windows core links the C runtime statically, so trainpane_core.dll doesn't import
+# VCRUNTIME140.dll. Windows doesn't ship that with the OS (it comes with the Visual C++
+# Redistributable), and neither the .NET runtime nor Setup installs it,
+# so on a clean PC the app would fail to load its core. The CI checks the DLL's imports.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

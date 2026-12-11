@@ -1,0 +1,220 @@
+<!doctype html>
+<!-- Written 2026-10-10 for the closed beta, from what the code does (backend/, apps/macos/);
+     updated 2026-10-13 for the Windows app (apps/windows/); 2026-10-28 for TrainPane LLC; 2026-10-31 for Google Analytics on the website (web/analytics.js);
+     2026-11-07 drafted for the free trial and Stripe (backend/src/billing.js): effective 2026-11-11 at launch.
+     Not reviewed by a lawyer (decided 2026-11-07). Keep it in step with the code: a new kind of data,
+     a new service provider or a new retention rule all need a change here. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Privacy policy · TrainPane</title>
+    <meta name="description" content="What TrainPane collects, why, who it's shared with, how long it's kept and how to delete it.">
+    <meta name="theme-color" content="#08041a">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/analytics.js"></script>
+</head>
+<body>
+    <header class="wrap site-header">
+        <a class="brand" href="/">
+            <img src="/icon.png" alt="" width="36" height="36">
+            <span class="wordmark">TRAINPANE</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+            <a href="/#features">Features</a>
+            <a href="/hardware/">Hardware</a>
+            <a href="/start/">Guide</a>
+            <a href="/workouts/">Workouts</a>
+            <a href="/changes/">What&rsquo;s new</a>
+            <a href="/#download">Download</a>
+            <a class="nav-account" href="/account/">Account</a>
+        </nav>
+    </header>
+
+    <main class="wrap">
+        <article class="doc">
+            <p class="eyebrow">Legal</p>
+            <h1>Privacy policy</h1>
+            <p class="meta">Effective 11 November 2026</p>
+
+            <p>TrainPane is a Mac and Windows app that shows live data from your fitness equipment and can upload your workouts to Strava. It's run by TrainPane LLC, a Montana limited liability company ("TrainPane", "we", "us"). This policy explains what we collect, why, who we share it with, how long we keep it and how to delete it.</p>
+
+            <div class="callout"><p><strong>In short:</strong> workouts stay on your computer unless you choose to push them. A pushed workout goes to our server only so it can be uploaded to your Strava account. If you turn on equipment reports, we also learn which devices you train with and how well they worked, and if you turn on usage data, how the app gets used; never your workout data. Both are off unless you tick them. Payments go through Stripe, so we never see your card. We don't sell data or show ads, and deleting your account deletes everything we hold about you. This website counts visits with Google Analytics, which you can turn off.</p></div>
+
+            <h2>What we collect</h2>
+            <table>
+                <thead><tr><th>Data</th><th>Where it comes from</th><th>Why</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Account</strong>: your email address, your name if you give one, and your password (stored hashed by our sign-in provider), or your Google sign-in</td>
+                        <td>You, when you create a TrainPane account</td>
+                        <td>To sign you in and to tie your workouts and Strava connection to you</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Strava connection</strong>: your Strava athlete ID and name, the permissions you granted, and the access tokens Strava issues to TrainPane</td>
+                        <td>Strava, when you choose Connect Strava</td>
+                        <td>To upload the workouts you push to your Strava account</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Trial and subscription</strong>: when your free trial ends, your Stripe customer ID, and your subscription's status, price, renewal date and whether it's set to cancel. Your card details, billing address and payment history are held by Stripe and Link, not us</td>
+                        <td>Your account, and Stripe when you subscribe or change your subscription</td>
+                        <td>To run your free trial and subscription, and show their state on your account page</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Strava waitlist</strong>, if you join it: the date you asked and your email address</td>
+                        <td>You, when every Strava spot TrainPane has is taken</td>
+                        <td>To tell you when a spot opens</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Webhook</strong>, if you set one up: its address, and the username and password you give it (the password is stored encrypted)</td>
+                        <td>You, on your account page</td>
+                        <td>To send each workout you push to the address you chose</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Pushed workouts</strong>: the activity name and type, start time, duration, distance, and a second-by-second record of speed, power, heart rate, cadence and incline, plus the ID of the Strava activity created from it</td>
+                        <td>The app, only when you choose Push to Strava</td>
+                        <td>To build the file Strava receives, and to show you the upload's progress and link</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Equipment reports</strong>, if you turn them on: for each device a workout used, its name (without the serial-like ending some devices add), maker, model and firmware version, what the workout used it for (power, heart rate, ERG and so on), how long it was connected, how often it dropped, the longest gap in its data, whether the trainer accepted control commands, and whether you marked it as working, with any note you type; plus the app version, your operating system version, on Windows the Bluetooth adapter's name, the kind of workout and its length. No speed, power, heart-rate or location data</td>
+                        <td>The app, when you push or trash a workout with "Share equipment reports" ticked</td>
+                        <td>To learn which equipment works with TrainPane, fix the problems people report, and publish a supported hardware list. The list shows only totals per device model, never who reported them</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Usage data</strong>, if you turn it on: counts sent about once an hour under a random ID made on your computer (not your account), with the app version, your operating system version and the kind of processor. The counts are: how often the app was opened and updated; how long each extra panel was open; for each workout, its kind and length, whether it followed a plan or used ERG, virtual gearing, overlay mode or the step chime, and whether it was pushed, trashed or left; whether pushes reached Strava and how long they took; how many warnings and errors the app logged in each area (not what they said); how smoothly the Landscape panel drew; and how far the first-run setup got. No workout data, names, notes, file names or web addresses</td>
+                        <td>The app, with "Share usage data" ticked (on the first-run setup or the Help menu)</td>
+                        <td>To see which features are used, find problems early and decide what to improve. We don't combine it with your account</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Territory game board</strong>: which ground you and the game's bots hold, and where each rider was when it was last saved</td>
+                        <td>The app, while you play Territory signed in</td>
+                        <td>To bring your board back the next time you play</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Beta signup</strong>, from before the free trial opened: your email address, your name if you gave one, which computer you use and the equipment you listed</td>
+                        <td>You, through the beta form this site used to have</td>
+                        <td>To invite you to the beta. The form is gone and nothing new is collected</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Crash reports</strong>: the crash report (on a Mac, the one macOS writes, with what the app was doing, your Mac's model and macOS version; on Windows, the one TrainPane writes, with the error, where in the app it happened, the app version and your Windows version), the log of that session, and anything you type in the note</td>
+                        <td>The app, only if you choose Send Report after a crash</td>
+                        <td>To find and fix the crash</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Emails you send us</strong>, including any log file you attach</td>
+                        <td>You</td>
+                        <td>To answer you and fix problems</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Server logs</strong>: request details such as IP address, time and the page or API address requested</td>
+                        <td>Your browser or the app, when it contacts our servers</td>
+                        <td>To keep the service running and secure. Our hosting provider keeps these for a short time</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>Heart rate is health information, so we treat workouts with particular care: they're used only to upload to Strava for you and to show you your own uploads.</p>
+
+            <h2 id="website-analytics">Website analytics</h2>
+            <p>This website (trainpane.com, not the app) uses Google Analytics to count visits: which pages are read, which downloads and links are clicked, the site that sent you here, and your device, browser and rough location (city or country). Google sets cookies to tell repeat visits apart and keeps this data for two months. It doesn't store your IP address, and we've turned off its advertising features, so none of it is used for ads, combined with your Google account or sold. The account page doesn't load it.</p>
+            <p>In the EU, UK and Switzerland it stays off unless you allow it. Anywhere, you can turn it off for this browser here, or block it with Google's <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">opt-out add-on</a>:</p>
+            <div class="analytics-choice">
+                <button type="button" class="button secondary" data-analytics="denied">Turn analytics off</button>
+                <button type="button" class="button secondary" data-analytics="granted">Allow analytics</button>
+                <span data-analytics-status></span>
+            </div>
+
+            <h2>What stays on your computer</h2>
+            <p>While you train, the app reads your Bluetooth sensors and keeps the workout in memory on your computer. Nothing is sent anywhere unless you push the workout. If you trash it, it's gone. The app also keeps on your computer:</p>
+            <ul>
+                <li>Your sign-in, as a token in the macOS Keychain on a Mac, or on Windows in a file encrypted so only your Windows user account can read it (<code>%LOCALAPPDATA%\TrainPane</code>).</li>
+                <li>A session log, listing device names, connection events and workout events, in <code>~/Library/Logs/Trainpane</code> on a Mac or <code>%LOCALAPPDATA%\TrainPane\Logs</code> on Windows. It's only sent to us if you choose to send it, with feedback or a crash report.</li>
+                <li>On Windows, crash reports from earlier sessions, in <code>%LOCALAPPDATA%\TrainPane\Crashes</code>, until you choose whether to send one.</li>
+                <li>Your workout plans and settings, in <code>~/.config/trainpane</code> on a Mac or <code>%APPDATA%\TrainPane</code> on Windows.</li>
+                <li>On Windows, the browser data of the app's built-in web views (cookies and cache, including the sign-in page's), in <code>%LOCALAPPDATA%\TrainPane\WebView2</code>.</li>
+            </ul>
+            <p>The app has no advertising or tracking code, and no third-party analytics. Usage data goes to our own server, only if you tick "Share usage data"; Help → Share usage data turns it off, and anything not yet sent is deleted from your computer. Equipment reports go out only if you tick "Share equipment reports", and you can see what was sent, or turn them off, under Help → Equipment Reports…. After a crash, it asks before sending anything. Uninstalling the app doesn't remove these files; you can delete the folders above yourself.</p>
+            <p>If you open a website in the Web Page panel, that site sees your visit as it would in any browser, and its own privacy policy applies. We don't see or record what you browse there.</p>
+
+            <h2>Windows and Microsoft</h2>
+            <p>On Windows, TrainPane's sign-in window and web panels are drawn by Microsoft Edge WebView2, and the app runs on Microsoft's .NET runtime. These are parts of Windows that Microsoft provides. We don't send Microsoft any data, but Windows and WebView2 may send Microsoft diagnostic data under your Windows privacy settings, as described in Microsoft's <a href="https://privacy.microsoft.com/privacystatement" rel="noopener">privacy statement</a>.</p>
+
+            <h2>Strava</h2>
+            <p>TrainPane is compatible with Strava, but isn't made or endorsed by Strava. When you connect Strava, you choose on Strava's own page what TrainPane may do. TrainPane uses that permission only to upload the workouts you push. We don't read your other activities, and nobody but you sees anything about your Strava account through TrainPane.</p>
+            <ul>
+                <li>Strava data is never used to train or prompt AI models, and never passed to an AI assistant or agent.</li>
+                <li>If you disconnect Strava in the app or on your account page, or revoke TrainPane in your Strava settings, we delete your Strava tokens, athlete ID and name, and the Strava activity IDs on your workouts, straight away.</li>
+                <li>If you delete an activity on Strava that TrainPane uploaded, Strava tells us and we forget that activity's ID straight away.</li>
+                <li>Once a workout is on Strava, Strava's own <a href="https://www.strava.com/legal/privacy" rel="noopener">privacy policy</a> covers it there.</li>
+            </ul>
+
+            <h2>Who we share data with</h2>
+            <p>We don't sell or rent personal data, and we don't share it for advertising. We share it only with the services that run TrainPane, and only as much as each one needs:</p>
+            <table>
+                <thead><tr><th>Service</th><th>What it does for us</th></tr></thead>
+                <tbody>
+                    <tr><td>Authgear</td><td>Sign-in: holds your login (email, password hash, Google link) and your sessions</td></tr>
+                    <tr><td>Google</td><td>Only if you choose to sign in with Google; and Google Analytics, for visits to this website (see <a href="#website-analytics">Website analytics</a>)</td></tr>
+                    <tr><td>Render</td><td>Hosts our server and this website, in the United States</td></tr>
+                    <tr><td>MongoDB Atlas (on Amazon Web Services)</td><td>Our database, in the United States (Oregon)</td></tr>
+                    <tr><td>Stripe and Link</td><td>Takes subscription payments: Link, Stripe's merchant of record service, sells the subscription, and Stripe holds your card details, name, email, billing address and payment history, works out and pays sales tax and VAT, and emails receipts and payment reminders from Link. Stripe is also responsible for that data under its own <a href="https://stripe.com/privacy" rel="noopener">privacy policy</a></td></tr>
+                    <tr><td>Strava</td><td>Receives the workouts you push, on your instruction</td></tr>
+                    <tr><td>Your webhook</td><td>Only if you set one up: receives each workout you push, at the address you chose. What happens to it there is up to whoever runs that address</td></tr>
+                    <tr><td>Our email provider</td><td>Delivers the email you send to and receive from trainpane.com addresses</td></tr>
+                </tbody>
+            </table>
+            <p>We may also disclose data if the law requires it, or to protect someone's safety. If TrainPane is ever sold or merged, your data would move only under this policy, and we'd tell you first.</p>
+
+            <h2>How long we keep it</h2>
+            <ul>
+                <li><strong>Account and pushed workouts:</strong> while your account exists. Deleting your account (Account → Delete account in the app) deletes your Strava connection and every workout we hold straight away, and revokes TrainPane's access at Strava. Your login itself is removed from the sign-in provider when you delete it under Account → Login settings.</li>
+                <li><strong>Trial and subscription:</strong> while your account exists. Deleting your account cancels your subscription and deletes your Stripe customer straight away; Stripe keeps its own record of past payments as the law requires, and we keep the invoices and payment records that tax law requires us to.</li>
+                <li><strong>Strava waitlist:</strong> until you connect Strava or delete your account.</li>
+                <li><strong>Webhook settings:</strong> until you remove the webhook or delete your account.</li>
+                <li><strong>Strava tokens:</strong> until you disconnect Strava, revoke TrainPane on Strava, or delete your account.</li>
+                <li><strong>Territory board:</strong> while your account exists.</li>
+                <li><strong>Usage data:</strong> 90 days, then deleted automatically. It isn't tied to your account, so deleting your account can't find it: turning usage data off stops it being sent, and what was already sent expires within 90 days.</li>
+                <li><strong>Equipment reports:</strong> while your account exists. Totals already published in the supported hardware list stay, since they say nothing about you.</li>
+                <li><strong>Beta signups:</strong> deleted within 30 days of the free trial opening, or sooner if you ask us to remove you.</li>
+                <li><strong>Crash reports:</strong> 90 days, then deleted automatically. Reports sent while signed in are also deleted when you delete your account.</li>
+                <li><strong>Emails and attached logs:</strong> as long as we need them to help you, and no longer than a year.</li>
+            </ul>
+            <p>Backups of our database may hold deleted data for a short time until they're replaced.</p>
+
+            <h2>Security</h2>
+            <p>Everything sent between the app, this site and our servers is encrypted in transit. Strava tokens are encrypted again (AES-256) before they're stored. Your sign-in token on Windows is encrypted with Windows' own data protection, tied to your Windows user account. The app never sees your Strava tokens, and never stores your password. No system is perfectly secure, but we'll tell you promptly if a breach affects your data.</p>
+
+            <h2>Your choices and rights</h2>
+            <p>You can ask us to show you, correct, export or delete the data we hold about you, or to stop using it. Email <a href="mailto:support@trainpane.com">support@trainpane.com</a> and we'll reply within 30 days. You can delete your account and data at any time from the app without asking us.</p>
+            <p>If you're in the UK or the European Economic Area, we use your data to provide the service you asked for, including your trial and subscription (contract), to receive equipment reports and usage data, and to count your visits to this website (your consent, which you can withdraw at any time), and to keep the service secure (legitimate interests). You can complain to your local data protection authority. Your data is stored in the United States.</p>
+            <p>If you're in California, you have the right to know, delete and correct your personal information, and we don't sell or share it as those terms are defined in California law.</p>
+
+            <h2>Children</h2>
+            <p>TrainPane isn't for anyone under 16, and we don't knowingly collect their data. If you think a child has given us data, email us and we'll delete it.</p>
+
+            <h2>Changes</h2>
+            <p>If we change this policy, we'll update the date above. For significant changes, we'll also tell you in the app or by email before they take effect.</p>
+
+            <h2>Contact</h2>
+            <p>Questions about privacy: <a href="mailto:support@trainpane.com">support@trainpane.com</a>.</p>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <span>© 2026 TrainPane LLC · Compatible with Strava</span>
+            <nav aria-label="Footer">
+                <a href="/">Home</a>
+                <a href="/start/">Setup guide</a>
+                <a href="/workouts/">Workout plans</a>
+                <a href="/hardware/">Hardware</a>
+                <a href="/changes/">What's new</a>
+                <a href="/privacy/" aria-current="page">Privacy</a>
+                <a href="/terms/">Terms</a>
+                <a href="/account/">Account</a>
+                <a href="mailto:support@trainpane.com">support@trainpane.com</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>

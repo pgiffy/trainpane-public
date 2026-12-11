@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "FTP 20-minute test",
+  "sport": "bike",
+  "ftpTest": "twentyMinute",
+  "steps": [
+    { "name": "Warmup", "seconds": 600, "watts": 100, "toWatts": 160 },
+    { "repeat": 3, "steps": [
+      { "name": "Fast spin", "seconds": 60, "erg": false },
+      { "name": "Easy", "seconds": 60, "watts": 110 }
+    ]},
+    { "name": "Blow out (hard)", "seconds": 300, "erg": false },
+    { "name": "Recover", "seconds": 600, "watts": 110 },
+    { "name": "20 min all out", "seconds": 1200, "erg": false },
+    { "name": "Cooldown", "seconds": 600, "watts": 100 }
+  ]
+}

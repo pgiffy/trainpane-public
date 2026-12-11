@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Sweet spot 3x12",
+  "sport": "bike",
+  "steps": [
+    { "name": "Warmup", "seconds": 600, "watts": 140, "toWatts": 200 },
+    { "repeat": 3, "steps": [
+      { "name": "SS", "seconds": 720, "watts": 245 },
+      { "name": "Recover", "seconds": 300, "watts": 130, "erg": false }
+    ]},
+    { "name": "Cooldown", "seconds": 300, "watts": 120 }
+  ]
+}

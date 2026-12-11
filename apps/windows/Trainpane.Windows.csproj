@@ -1,0 +1,135 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Windows app: WPF and WinRT Bluetooth over the same Rust core as the macOS app.
+
+    Building runs `cargo build -p trainpane` first, then generates the C# bindings from the
+    built library with uniffi-bindgen-cs, so the C# side can never drift from the Rust
+    interface (the same rule as `make bindings` for Swift). README.md says how to install
+    the generator.
+
+    The UI is written in C# rather than XAML, so the project needs only the WPF reference
+    assemblies, not the Windows-only XAML compiler: it builds (but does not run) on Linux
+    and macOS too, with EnableWindowsTargeting.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <!-- Windows 10 1809: the oldest with dependable BLE GATT and WebView2. -->
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Trainpane</RootNamespace>
+    <AssemblyName>TrainPane</AssemblyName>
+    <Product>TrainPane</Product>
+    <Company>TrainPane</Company>
+    <Copyright>© 2026 TrainPane</Copyright>
+    <ApplicationIcon>Assets\Trainpane.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Stamped by the release workflow from the tag (-p:Version=0.2.0). -->
+    <Version>0.0.0</Version>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- The generated bindings call into the core through pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!--
+    Published self-contained: the .NET 10 runtime ships inside the app, so it starts on a PC
+    with no .NET installed and Setup never has to install one (which needs administrator
+    rights and a UAC prompt). The managed code is one TrainPane.exe, uncompressed so launch
+    doesn't spend time inflating the runtime, and ReadyToRun so the app's own code doesn't
+    wait on the JIT. The native libraries (the core, WPF's renderer, WebView2's loader) sit
+    beside it rather than inside, so the first launch doesn't unpack them to %TEMP%, and
+    Velopack signs each one. About 250 MB installed and a Setup of about 100 MB; updates are
+    Velopack deltas from the previous release (release.yml), so usually much smaller. The
+    runtime's security fixes reach testers only in a new release.
+    -p:SelfContained=false builds a few-MB framework-dependent TrainPane.exe, which needs the
+    .NET 10 Desktop Runtime.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <IncludeNativeLibrariesForSelfExtract Condition="'$(SelfContained)' != 'true'">true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <RepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</RepoRoot>
+    <CargoProfile Condition="'$(Configuration)' == 'Release'">release</CargoProfile>
+    <CargoProfile Condition="'$(Configuration)' != 'Release'">debug</CargoProfile>
+    <CargoFlags Condition="'$(Configuration)' == 'Release'">--release</CargoFlags>
+    <CoreFileName Condition="$([MSBuild]::IsOSPlatform('Windows'))">trainpane.dll</CoreFileName>
+    <CoreFileName Condition="$([MSBuild]::IsOSPlatform('OSX'))">libtrainpane.dylib</CoreFileName>
+    <CoreFileName Condition="'$(CoreFileName)' == ''">libtrainpane.so</CoreFileName>
+    <!-- What the bindings load (cdylib_name in uniffi.toml): not trainpane.dll, which Windows,
+         ignoring case, would take for the app's own Trainpane.dll. -->
+    <CoreLinkName>$(CoreFileName.Replace('trainpane.', 'trainpane_core.'))</CoreLinkName>
+    <CoreLibrary>$(RepoRoot)target/$(CargoProfile)/$(CoreFileName)</CoreLibrary>
+    <BindingsDir>$(RepoRoot)target/uniffi-cs/</BindingsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
+    <!-- The installer and updates; the same version as the vpk tool in release.yml. -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <!--
+    The released app adds everything under Pro/ and compiles with PRO defined (see
+    "Editions" in the README); -p:Edition=Free builds without it.
+  -->
+  <PropertyGroup>
+    <Edition Condition="'$(Edition)' == '' And Exists('$(MSBuildThisFileDirectory)Pro')">Pro</Edition>
+    <Edition Condition="'$(Edition)' == ''">Free</Edition>
+    <DefineConstants Condition="'$(Edition)' == 'Pro'">$(DefineConstants);PRO</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Edition)' != 'Pro'">
+    <Compile Remove="Pro/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The core, loaded by the generated bindings' DllImport("trainpane_core"). -->
+    <!-- Kept beside TrainPane.exe rather than bundled: the single-file bundler drops this
+         linked item without copying it anywhere (NETSDK1236), and a separate file is what
+         Velopack signs. -->
+    <None Include="$(CoreLibrary)" Link="$(CoreLinkName)" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
+    <EmbeddedResource Include="Assets/Trainpane.ico" LogicalName="Trainpane.ico" />
+    <!-- Strava's own Connect with Strava button, unmodified (brand guidelines). -->
+    <EmbeddedResource Include="Assets/ConnectWithStrava.png" LogicalName="ConnectWithStrava.png" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Edition)' == 'Pro'">
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    <!-- The Landscape panel: the vendored generator, unmodified, plus the script that drives
+         it, shared with the macOS app. Unpacked to the local app data folder at runtime. -->
+    <EmbeddedResource Include="$(RepoRoot)vendor/shan-shui-inf/index.html" LogicalName="landscape/index.html" />
+    <EmbeddedResource Include="$(RepoRoot)vendor/shan-shui-inf/LICENSE" LogicalName="landscape/LICENSE" />
+    <EmbeddedResource Include="$(RepoRoot)apps/macos/Pro/landscape-bridge.js" LogicalName="landscape/landscape-bridge.js" />
+  </ItemGroup>
+
+  <Target Name="BuildCore" BeforeTargets="BeforeBuild" Condition="'$(SkipCore)' != 'true'">
+    <Exec Command="cargo build -p trainpane $(CargoFlags)" WorkingDirectory="$(RepoRoot)" />
+    <Exec Command="uniffi-bindgen-cs --library --no-format --config &quot;$(MSBuildThisFileDirectory)uniffi.toml&quot; &quot;$(CoreLibrary)&quot; --out-dir &quot;$(BindingsDir)&quot;"
+          WorkingDirectory="$(RepoRoot)"
+          IgnoreStandardErrorWarningFormat="true" />
+  </Target>
+
+  <Target Name="IncludeBindings" AfterTargets="BuildCore" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(BindingsDir)trainpane.cs')"
+           Text="No C# bindings at $(BindingsDir)trainpane.cs. Is uniffi-bindgen-cs installed? See apps/windows/README.md." />
+    <ItemGroup>
+      <Compile Include="$(BindingsDir)trainpane.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

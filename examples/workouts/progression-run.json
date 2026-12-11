@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "name": "Progression run",
+  "sport": "run",
+  "steps": [
+    { "name": "Easy", "seconds": 900, "pace": "9:30" },
+    { "name": "Build", "seconds": 900, "pace": "9:00", "toPace": "7:45" },
+    { "name": "Float", "seconds": 300, "pace": "10:00" }
+  ]
+}

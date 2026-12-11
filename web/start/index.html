@@ -1,0 +1,155 @@
+<!doctype html>
+<!-- The setup guide, linked from the home page's Download section and from emails.
+     Keep it in step with the app: onboarding steps, keys and known issues. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Get started · TrainPane</title>
+    <meta name="description" content="Install TrainPane, open it for the first time, pair your devices and push your first workout to Strava.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#08041a">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/analytics.js"></script>
+</head>
+<body>
+    <header class="wrap site-header">
+        <a class="brand" href="/">
+            <img src="/icon.png" alt="" width="36" height="36">
+            <span class="wordmark">TRAINPANE</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+            <a href="/#features">Features</a>
+            <a href="/hardware/">Hardware</a>
+            <a href="/start/" aria-current="page">Guide</a>
+            <a href="/workouts/">Workouts</a>
+            <a href="/changes/">What&rsquo;s new</a>
+            <a href="/#download">Download</a>
+            <a class="nav-account" href="/account/">Account</a>
+        </nav>
+    </header>
+
+    <main class="wrap">
+        <article class="doc">
+            <p class="eyebrow">Setup guide</p>
+            <h1>Get started with TrainPane</h1>
+            <p>This guide takes about ten minutes, from download to your first workout on Strava. If anything here doesn't match what you see, email <a href="mailto:support@trainpane.com">support@trainpane.com</a>.</p>
+
+            <div class="hero-actions">
+                <a class="button" id="download" href="/downloads/Trainpane.dmg">↓ Download for Mac</a>
+                <a class="button" id="download-windows" href="/downloads/Trainpane-Windows-Setup.exe">↓ Download for Windows</a>
+            </div>
+            <p class="meta" id="release-info">Mac: universal app for Apple Silicon and Intel · macOS 13 Ventura or later</p>
+            <p class="meta" id="release-windows">Windows: 64-bit · Windows 10 (1809) or later</p>
+
+            <nav class="toc" aria-label="On this page">
+                <a href="#install">Install</a>
+                <a href="#open">First launch</a>
+                <a href="#setup">Set up</a>
+                <a href="#first-workout">First workout</a>
+                <a href="#plans">Structured workouts</a>
+                <a href="#help">Known issues</a>
+                <a href="#remove">Removing it</a>
+            </nav>
+
+            <h2 id="install">1. Install</h2>
+            <p>On a Mac:</p>
+            <ol>
+                <li>Download <strong>Trainpane.dmg</strong> with the button above and double-click it in Downloads.</li>
+                <li>In the window that opens, drag <strong>TrainPane</strong> onto the <strong>Applications</strong> folder.</li>
+                <li>Eject the <strong>TrainPane</strong> disk (the ⏏ next to it in Finder's sidebar) and delete the .dmg if you like.</li>
+            </ol>
+
+            <p>On Windows:</p>
+            <ol>
+                <li>Download <strong>Trainpane-Windows-Setup.exe</strong> with the button above and open it from Downloads.</li>
+                <li>Setup installs TrainPane for your user (no administrator needed), adds it to the Start menu and the desktop, and opens it. If your PC lacks Microsoft's free WebView2 (most have it), Setup installs it first.</li>
+                <li>TrainPane updates itself: when a new version is out, it downloads in the background and installs the next time you quit.</li>
+            </ol>
+
+            <h2 id="open">2. Open it the first time</h2>
+            <p>On Windows, TrainPane isn't code-signed yet, so when you open Setup, SmartScreen says "Windows protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>. Updates install without asking again.</p>
+            <p>On a Mac:</p>
+            <p>TrainPane isn't signed with an Apple developer certificate yet, so the first time you open it, macOS says it can't check the app. This is expected. To open it anyway:</p>
+            <ol>
+                <li>Double-click TrainPane in Applications, then click <strong>Done</strong> (or <strong>OK</strong>) on the warning.</li>
+                <li>Open <strong>System Settings → Privacy &amp; Security</strong> and scroll down to <strong>Security</strong>. Next to "TrainPane was blocked…", click <strong>Open Anyway</strong>.</li>
+                <li>Enter your Mac password if asked, then click <strong>Open Anyway</strong> once more.</li>
+            </ol>
+            <p>You only need to do this once per version. On macOS 13 and 14 you can also right-click the app, choose <strong>Open</strong>, then click <strong>Open</strong> again.</p>
+            <div class="callout"><p>Comfortable with Terminal? This does the same thing: <code>xattr -dr com.apple.quarantine /Applications/TrainPane.app</code></p></div>
+
+            <h2 id="setup">3. Set up</h2>
+            <p>When macOS asks, <strong>allow Bluetooth</strong>: TrainPane needs it to read your sensors. On Windows, make sure Bluetooth is turned on in <strong>Settings → Bluetooth &amp; devices</strong>; you don't need to pair your sensors there. A setup sheet then walks you through:</p>
+            <ul>
+                <li><strong>Safety.</strong> In ERG mode TrainPane sets your bike trainer's resistance. It never controls a treadmill; you set the belt yourself. Read this and accept it before you train.</li>
+                <li><strong>Devices.</strong> Wake your trainer or treadmill and put on your heart-rate strap, then click each device to connect. Close Zwift and other training apps first: many sensors accept only one connection at a time.</li>
+                <li><strong>Account and Strava.</strong> Sign in, or make an account, with email or Google. Then click <strong>Connect with Strava</strong> and allow <strong>Upload activities</strong>. You can skip this and save workouts as TCX files instead.</li>
+                <li><strong>Units:</strong> miles or kilometers.</li>
+            </ul>
+            <p>You can see the setup sheet again at any time from <strong>Help → Setup &amp; Safety…</strong> (on Windows, <strong>Help ▾ → Setup &amp; Safety…</strong>).</p>
+
+            <h2 id="first-workout">4. Your first workout</h2>
+            <ol>
+                <li>Click <strong>Workout ▾</strong> and choose <strong>Run</strong> or <strong>Ride</strong>, or pick a structured plan under <strong>Plans</strong>.</li>
+                <li>Click <strong>Overlay</strong> (or press <strong>Ctrl+T</strong> on Windows) for overlay mode. The window goes see-through, so your panels float over whatever you're watching. Click <strong>Exit overlay</strong> in the top right or press <strong>Esc</strong> to bring the window back. On a Mac, clicking TrainPane in the Dock also brings up its window with a big <strong>Exit overlay</strong> button.</li>
+                <li>On a Mac, every control is on one toolbar. Drag it by its <strong>⣿ TRAINPANE</strong> grip to any edge or corner, and <strong>⇅</strong> stands it up as a column, so your panels get the rest of the window.</li>
+                <li>To arrange panels, click <strong>Customize</strong>: drag a panel to move it, drag an edge or corner to resize it, and click <strong>▁</strong> to minimize it. Click <strong>Customize</strong> again to lock the layout. Add more panels from <strong>Extras ▾</strong>.</li>
+                <li>When you're done, stop the workout. TrainPane asks whether to <strong>Push to Strava</strong> or <strong>Trash</strong> it. A wheel spins while it uploads, then <strong>View on Strava</strong> takes you to the activity.</li>
+            </ol>
+            <p>Your computer won't sleep while TrainPane is in front or a workout is running.</p>
+
+            <h2 id="plans">Structured workouts</h2>
+            <p>Click <strong>Workout ▾ → Create…</strong> to build a plan from steps, by power or pace. Plans are saved as files in <code>~/.config/trainpane/workouts</code> on a Mac or <code>%APPDATA%\TrainPane\workouts</code> on Windows, and listed under <strong>Plans</strong>. During a plan, ERG mode sets your trainer to each step's target. You can nudge the target up or down, or turn ERG off, from the ERG panel.</p>
+
+            <h2 id="updates">Updates</h2>
+            <p>We'll email you when there's a new version. Download it from this page, and replace the old app in Applications (or the old TrainPane.exe on Windows) with the new one. You'll need to click <strong>Open Anyway</strong> again, and macOS may ask once more for permission to use your sign-in from the Keychain. Click <strong>Always Allow</strong>.</p>
+
+            <h2 id="help">Known issues and fixes</h2>
+            <table>
+                <thead><tr><th>If…</th><th>Try this</th></tr></thead>
+                <tbody>
+                    <tr><td>A device doesn't appear</td><td>Wake it by pedaling, walking on the belt or wetting the strap's contacts. Click <strong>Scan</strong> in <strong>Devices ▾</strong>. Make sure no other app (Zwift, a phone app) is connected to it. Still missing? Turn on <strong>All devices</strong> to list every Bluetooth device nearby, and tell us its name so we can add it.</td></tr>
+                    <tr><td>A device shows <strong>IN USE</strong></td><td>Another app or your phone has it. Disconnect it there, then connect again in TrainPane.</td></tr>
+                    <tr><td>On Windows, nothing is found or it says Bluetooth is off</td><td>Turn Bluetooth on in <strong>Settings → Bluetooth &amp; devices</strong>. Your PC needs Bluetooth LE (4.0 or later); most from the last ten years have it, and a USB Bluetooth 5 dongle works if yours doesn't.</td></tr>
+                    <tr><td>On Windows, Google sign-in says the browser isn't secure</td><td>Sign in with your email instead. Google sometimes refuses sign-in from inside apps.</td></tr>
+                    <tr><td>Nothing is found and Bluetooth says not allowed</td><td>Open <strong>System Settings → Privacy &amp; Security → Bluetooth</strong> and turn on TrainPane.</td></tr>
+                    <tr><td>"That Strava account is linked to another TrainPane account"</td><td>Each Strava account can be connected to one TrainPane account. Sign in with the account you used first, or email us.</td></tr>
+                    <tr><td>Strava refuses the connection or upload</td><td>Strava lets TrainPane connect only a limited number of athletes for now; past that, <strong>Join Strava waitlist</strong> holds your place and we email you when one opens. Meanwhile, use <strong>Save TCX…</strong> in the Push popup and upload the file on strava.com.</td></tr>
+                    <tr><td>Zwift Ride controls don't respond</td><td>Newer Zwift Ride firmware may only talk to Zwift. They're only used for gear shifts, so nothing else is affected.</td></tr>
+                    <tr><td>Peloton, Echelon or Keiser bikes</td><td>Not supported: they use their own private Bluetooth formats. A Concept2 PM5 works only if it's the newer PM5v2 model.</td></tr>
+                    <tr><td>ANT+ sensors</td><td>Not supported. TrainPane uses Bluetooth only.</td></tr>
+                </tbody>
+            </table>
+
+            <h2 id="feedback">Feedback</h2>
+            <p>Click the <strong>Feedback ✉</strong> key, or choose <strong>Help → Send Feedback…</strong>. It opens an email to <a href="mailto:feedback@trainpane.com">feedback@trainpane.com</a> with your session log attached, so we can see what happened. Nothing is sent until you press Send. Tell us what you were doing, what you expected and what happened instead. Ideas are welcome too.</p>
+            <p>For anything else, including account or Strava problems, email <a href="mailto:support@trainpane.com">support@trainpane.com</a>.</p>
+
+            <h2 id="remove">Removing TrainPane</h2>
+            <p>To delete your account and the workouts TrainPane holds, choose <strong>Account → Delete account</strong> in the app first. Then drag TrainPane from Applications to the Trash. Your plans and logs stay in <code>~/.config/trainpane</code> and <code>~/Library/Logs/Trainpane</code>, which you can delete too.</p>
+            <p>On Windows, uninstall TrainPane from <strong>Settings → Apps → Installed apps</strong> (a copy from before 0.3.5, from the zip, is just TrainPane.exe to delete). Your settings and plans are in <code>%APPDATA%\TrainPane</code> and your logs in <code>%LOCALAPPDATA%\TrainPane</code>, which you can delete too.</p>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <span>© 2026 TrainPane LLC · Compatible with Strava</span>
+            <nav aria-label="Footer">
+                <a href="/">Home</a>
+                <a href="/start/" aria-current="page">Setup guide</a>
+                <a href="/workouts/">Workout plans</a>
+                <a href="/hardware/">Hardware</a>
+                <a href="/changes/">What's new</a>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Terms</a>
+                <a href="/account/">Account</a>
+                <a href="mailto:support@trainpane.com">support@trainpane.com</a>
+            </nav>
+        </div>
+    </footer>
+
+    <script src="/start/release.js" defer></script>
+</body>
+</html>

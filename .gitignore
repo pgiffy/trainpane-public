@@ -1,0 +1,17 @@
+# Rust build output
+/target/
+
+# Built macOS app bundle (assembled by `make build`)
+/TrainPane.app/
+/Trainpane.app/
+
+# macOS
+.DS_Store
+
+# Backend
+node_modules/
+.env
+
+# Windows app build output (dotnet build / publish)
+/apps/windows/bin/
+/apps/windows/obj/
